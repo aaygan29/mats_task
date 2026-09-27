@@ -35,6 +35,11 @@ transferable part (it applies to logit lens and probes too, not just J-Lens).
   two-hop design buys.
 - **G4 Baseline (C2)** — J-Lens vs logit-lens vs diff-mean probe, matched norm.
 - **G5 Confound (C3)** — the decisive slope test above.
+- **G5b Component confound (C4, LOCOS)** — J-Lens per-layer salience vs LOCOS
+  direct-logit-attribution per layer (`src/locos.py`, `fig6_locos.png`). High `r` means
+  J-Lens salience is largely the answer-unembedding projection LOCOS measures (artifact side);
+  near-zero/negative `r` means J-Lens adds signal beyond direct-logit-attribution. This is
+  Neel's linearity objection tested at the head/component level rather than only via `linsim`.
 - **G6 Robustness** — re-run with a second seed; random control stays ~0; effect signs stable.
 
 ## Sanity checks the applicant must personally do (Neel weights this heavily)

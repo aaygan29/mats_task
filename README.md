@@ -35,6 +35,15 @@ is from the entity.
 - **C3 Not an artifact** — the J-Lens advantage **survives as `linsim -> 0`**,
   where `linsim = cos(U[answer], U[entity])`. If the advantage only exists at high `linsim`,
   J-Lens adds nothing over the unembedding. This is the exact confound Neel raised.
+- **C4 Not just direct-logit-attribution (LOCOS control)** — J-Lens per-layer salience is
+  compared against **LOCOS** (Gema et al. 2026, arXiv:2607.01002), the published
+  unembedding-projection attribution that scores each attention head's logit-contribution to
+  the answer token through the output-value circuit. If J-Lens salience tracks LOCOS
+  layer-by-layer (high `r`), J-Lens salience is largely direct-logit-attribution onto the
+  answer unembedding, which is the artifact side of Neel's objection at the component level.
+  Near-zero/negative `r` means J-Lens carries signal LOCOS does not. Reported as
+  `C4_jlens_vs_locos_layer_r` in `summary.json`; figure `fig6_locos.png`; code `src/locos.py`
+  (head-decomposition identity self-tested via `python -m src.locos`).
 
 `linsim` is **measured per item**, not assumed, and is the x-axis of the headline figure.
 
@@ -54,7 +63,8 @@ data/prompts.json      multi-hop items with a HIGH->LOW linsim spread + counterf
 src/common.py          model load, tokenization, zero-shot verification, scoring
 src/lenses.py          the 3 extractors (logit / J-Lens / diff-mean) + readers
 src/experiment.py      detection sweep (C0) + causal steering with controls (C1/C2/C3)
-src/plots.py           figures 1-5 + plot_headline.py (figA/B/C)
+src/locos.py           LOCOS direct-logit-attribution confound control (C4) + self-test
+src/plots.py           figures 1-6 (fig6 = C4 LOCOS) + plot_headline.py (figA/B/C)
 src/run_all.py         checkpointed orchestrator + sanity-check summary
 configs/smoke.yaml     Qwen3-0.6B, fits 8GB RAM  -> PIPELINE VALIDATION ONLY
 configs/main.yaml      Qwen3-4B                  -> the real scientific run
