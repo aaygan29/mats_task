@@ -47,6 +47,18 @@ is from the entity.
 
 `linsim` is **measured per item**, not assumed, and is the x-axis of the headline figure.
 
+**C0-ext External ground truth (WorkspaceBench).** C0 above rests on our own 17 multi-hop
+items. `src/wsbench_adapter.py` emits our lenses (J-Lens, logit lens) in the WorkspaceBench
+readout contract (Blank, Bhatia, Ong & Nanda 2026, github.com/camilablank/workspace-bench),
+whose scenarios carry a **known** ground-truth intermediate and a precision/recall@10 judge.
+This turns C0 into an external claim and directly takes up Nanda's public note that J-Lens
+"only outputs a single token": WorkspaceBench's contract scores the single-token lens today
+(`tokens` rows) and the multi-token extension later (`samples` rows). The full-vocab
+single-token J-Lens readout is the finite-difference directional derivative of the logits
+along the residual (documented in the module). WorkspaceBench targets Qwen3-27B, so a real
+score is a Modal run on 4B/27B, not the 8GB M1; the adapter and its contract self-test
+(`python -m src.wsbench_adapter`) are model-free.
+
 ## What J-Lens means here (honest scoping)
 
 We implement the **single-token Jacobian** variant of J-Lens: the concept direction for
@@ -64,6 +76,7 @@ src/common.py          model load, tokenization, zero-shot verification, scoring
 src/lenses.py          the 3 extractors (logit / J-Lens / diff-mean) + readers
 src/experiment.py      detection sweep (C0) + causal steering with controls (C1/C2/C3)
 src/locos.py           LOCOS direct-logit-attribution confound control (C4) + self-test
+src/wsbench_adapter.py WorkspaceBench readout bridge (external C0 ground truth) + self-test
 src/plots.py           figures 1-6 (fig6 = C4 LOCOS) + plot_headline.py (figA/B/C)
 src/run_all.py         checkpointed orchestrator + sanity-check summary
 configs/smoke.yaml     Qwen3-0.6B, fits 8GB RAM  -> PIPELINE VALIDATION ONLY
