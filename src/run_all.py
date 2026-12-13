@@ -16,7 +16,7 @@ import torch
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from src import common, lenses, experiment, plots
+from src import common, lenses, experiment, plots, locos
 
 
 def auto_layers(n_layers, k=8):
@@ -150,6 +150,27 @@ def main(config_path, out_dir=None, force=False):
     chosen_alpha = min(r["alpha"] for r in records)  # gentlest perturbation, a-priori rule
     sanity = sanity_gate(records, chosen_alpha)
 
+    # ---- LOCOS confound control (C4) ----
+    # Is J-Lens per-layer salience just direct-logit-attribution onto the answer unembedding
+    # (Nanda's artifact objection)? Compare J-Lens detection salience per layer against
+    # LOCOS logit-contribution per layer. See src/locos.py.
+    locos_out = None
+    if cfg.get("locos", True):
+        print("[run] LOCOS confound control (C4)...", flush=True)
+        per_item = [locos.locos_item(model, tok, it, device, layers=layers) for it in items]
+        locos_profile = {l: float(np.mean([pi["layer_profile"][l] for pi in per_item]))
+                         for l in layers}
+        jlens_salience = {l: summ["jlens"][l] for l in layers}
+        r_c4 = locos.confound_correlation(jlens_salience, locos_profile)
+        locos_out = {"per_item": per_item, "locos_layer_profile": locos_profile,
+                     "jlens_layer_salience": jlens_salience,
+                     "C4_jlens_vs_locos_r": r_c4,
+                     "note": ("high r => J-Lens salience tracks direct-logit-attribution "
+                              "(unembedding-projection artifact); near-zero/negative => "
+                              "J-Lens carries signal beyond LOCOS")}
+        json.dump(locos_out, open(os.path.join(rdir, "locos.json"), "w"), indent=2)
+        print(f"[run] C4 J-Lens-vs-LOCOS layer r = {r_c4}", flush=True)
+
     # ---- figures ----
     plots.fig1_detection(det_out["summary"], layers, Lstar,
                          os.path.join(fdir, "fig1_detection.png"), tag, det_out["per_prompt"])
@@ -157,9 +178,15 @@ def main(config_path, out_dir=None, force=False):
     plots.fig3_confound(records, os.path.join(fdir, "fig3_confound.png"), tag, chosen_alpha)
     plots.fig4_controls(records, os.path.join(fdir, "fig4_controls.png"), tag, chosen_alpha)
     plots.fig5_alpha_curve(records, os.path.join(fdir, "fig5_alpha_curve.png"), tag)
+    if locos_out is not None:
+        plots.fig6_locos(locos_out["jlens_layer_salience"], locos_out["locos_layer_profile"],
+                         locos_out["C4_jlens_vs_locos_r"],
+                         os.path.join(fdir, "fig6_locos.png"), tag)
 
     summary = build_summary(cfg, summ, Lstar, records, items, chosen_alpha, sanity,
                             det_out["per_prompt"])
+    if locos_out is not None:
+        summary["headline"]["C4_jlens_vs_locos_layer_r"] = locos_out["C4_jlens_vs_locos_r"]
     json.dump(summary, open(os.path.join(rdir, "summary.json"), "w"), indent=2)
     print("\n=== SUMMARY ===")
     print(json.dumps(summary["headline"], indent=2))

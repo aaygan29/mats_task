@@ -119,3 +119,29 @@ def fig5_alpha_curve(records, path, title_tag=""):
     ax.set_title(f"Effect vs steering strength{title_tag}\n(coherent N falls as alpha breaks the model)")
     ax.legend(); ax.grid(alpha=0.3); fig.tight_layout(); fig.savefig(path, dpi=140)
     plt.close(fig)
+
+
+def fig6_locos(jlens_layer_salience, locos_layer_profile, r, path, title_tag=""):
+    """C4 gate: J-Lens per-layer salience vs LOCOS per-layer logit-contribution.
+
+    High positive r => J-Lens salience is largely direct-logit-attribution (the
+    unembedding-projection artifact Nanda flagged). Near-zero/negative => J-Lens picks up
+    signal LOCOS (pure answer-direction contribution) does not.
+    """
+    ls = sorted(set(jlens_layer_salience) & set(locos_layer_profile))
+    x = [locos_layer_profile[l] for l in ls]
+    y = [jlens_layer_salience[l] for l in ls]
+    fig, ax = plt.subplots(figsize=(6.4, 4.3))
+    ax.scatter(x, y, c=ls, cmap="viridis", s=48)
+    for xi, yi, l in zip(x, y, ls):
+        ax.annotate(f"L{l}", (xi, yi), fontsize=7, alpha=0.7)
+    if len(set(x)) >= 2:
+        b, c = np.polyfit(x, y, 1)
+        xx = np.linspace(min(x), max(x), 50)
+        ax.plot(xx, b * xx + c, color="k", lw=1.4, alpha=0.8)
+    rtxt = f"r = {r:.2f}" if r is not None else "r = n/a"
+    ax.set_xlabel("LOCOS logit-contribution to answer (mean over items, per layer)")
+    ax.set_ylabel("J-Lens detection salience (MRR, per layer)")
+    ax.set_title(f"C4 confound: is J-Lens salience just direct-logit-attribution?{title_tag}\n{rtxt}")
+    ax.grid(alpha=0.3); fig.tight_layout(); fig.savefig(path, dpi=140)
+    plt.close(fig)

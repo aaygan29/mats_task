@@ -1,4 +1,5 @@
-"""Detection (C0) and causal steering (C1/C2/C3), across three lenses:
+"""Detection (C0) and causal steering (C1/C2/C3), across three lenses (C4 = LOCOS
+direct-logit-attribution confound control lives in src/locos.py):
 J-Lens (single-token Jacobian), logit lens (network-blind), tuned lens (learned-linear,
 network-aware). Tuned lens is the baseline that makes C0 a fair test.
 """
